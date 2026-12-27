@@ -6,6 +6,23 @@ pub(super) enum Policy {
     Restart,
 }
 
+pub(super) fn next_deadline(
+    deadline: Option<u64>,
+    elapsed: u32,
+    event: Event,
+    policy: Policy,
+) -> Option<u64> {
+    let now = u64::from(elapsed);
+    let live = deadline.filter(|&end| now < end);
+    match event {
+        Event::Reset => None,
+        Event::Start if live.is_none() || matches!(policy, Policy::Restart) => {
+            Some(now + u64::from(PULSE_MS))
+        }
+        _ => live,
+    }
+}
+
 pub(super) fn replay(
     origin: u32,
     trace: &[(u32, Event)],
@@ -15,15 +32,7 @@ pub(super) fn replay(
     let mut deadline = None;
     trace.iter().map(move |&(elapsed, event)| {
         let output = reference.observe(origin.wrapping_add(elapsed), event);
-        let now = u64::from(elapsed);
-        deadline = deadline.filter(|&end| now < end);
-        match event {
-            Event::Reset => deadline = None,
-            Event::Start if deadline.is_none() || matches!(policy, Policy::Restart) => {
-                deadline = Some(now + u64::from(PULSE_MS));
-            }
-            _ => {}
-        }
+        deadline = next_deadline(deadline, elapsed, event, policy);
         (output, deadline.is_some())
     })
 }

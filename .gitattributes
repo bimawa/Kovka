@@ -1,0 +1,2 @@
+experiments/relay-timer/examples/hammer/peers/judge/contracts/*.snapshot text eol=lf
+scripts/check.sh text eol=lf

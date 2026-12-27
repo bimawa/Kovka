@@ -10,6 +10,7 @@ publish = false
 kovka-ir = { path = "../../crates/kovka-ir" }
 kovka-relay-generated = { path = "../relay-generated" }
 kovka-relay-model = { path = "../relay-model" }
+sha2 = "0.10"
 
 [[example]]
 name = "hammer"

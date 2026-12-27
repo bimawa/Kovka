@@ -29,6 +29,14 @@ The [P1 harness](experiments/relay-timer/examples/hammer/peers.rs) runs inside H
 
 Errors follow `ZeroPulse`, then duplicates in `KEYS` order, then missing keys in `KEYS` order. For a duplicate, Human identifies the second row by a half-open byte range. Machine returns both the record ID and its zero-based index in the submitted array; IDs may repeat. [Diagnostic cases](experiments/relay-timer/examples/hammer/peers/tests.rs) also cover missing rows and failed edits.
 
+## Dry-run a paired judge
+
+`cargo +stable run --locked --example hammer` also scores [scripted attempts](experiments/relay-timer/examples/hammer/peers/judge/scripts.rs), not models. On each input, **D** asks for a repair or an unchanged clean program. **W** asks for clarification: submit two valid alternatives and an ordered trace whose sampled commands differ at least once. A single valid program is not an answer to W. The [judge](experiments/relay-timer/examples/hammer/peers/judge.rs) checks the whole trace, including samples after a difference.
+
+Only action replacements are in scope. In particular, idle `Keep` is outside the 216 tables even when Anvil accepts it. The judge checks the issued base and contract, submits through the assigned adapter, runs Anvil and scores admitted programs against held-out unwrapped-time expectations. The scripts cannot use a private result to choose another attempt. First and final rates include invalid submissions, timeouts and unknowns.
+
+The host example carries [byte-pinned copies](experiments/relay-timer/examples/hammer/peers/judge/contracts) of both research contracts. Do not update a snapshot to make a repair pass. SHA-256 is a development dependency only; cache the locked crates before running without network access. No sibling checkout, credentials, model or board is needed.
+
 ## What the checks establish
 
 - **Candidate set.** Smith enumerates `2³ × 3³ = 216` representative tables for a 5,000 ms pulse. Idle `Keep` behaves like `Clear`. Within this set, D admits only Ignore; W admits Ignore and Restart.
@@ -45,4 +53,4 @@ sh ./scripts/check.sh
 
 The [script](scripts/check.sh) checks formatting, runs strict Clippy, host tests and both examples, and cross-compiles the workspace's release libraries, including the generated relay, for RV32IMC. The examples simulate time on the host. No board runs or GPIO timing measurements are involved.
 
-[Development guide](AGENTS.md) · [P0 results](https://github.com/bimawa/Kovka-Research/blob/main/research/009-semantic-pipeline.md) · [P1 results](https://github.com/bimawa/Kovka-Research/blob/main/research/010-peer-inputs.md) · [Research roadmap](https://github.com/bimawa/Kovka-Research/blob/main/docs/roadmap.md)
+[Development guide](AGENTS.md) · [P0 results](https://github.com/bimawa/Kovka-Research/blob/main/research/009-semantic-pipeline.md) · [Input parity](https://github.com/bimawa/Kovka-Research/blob/main/research/010-peer-inputs.md) · [Offline judge](https://github.com/bimawa/Kovka-Research/blob/main/research/011-offline-judge.md) · [Research roadmap](https://github.com/bimawa/Kovka-Research/blob/main/docs/roadmap.md)

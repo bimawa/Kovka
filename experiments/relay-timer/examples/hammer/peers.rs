@@ -1,4 +1,5 @@
 mod human;
+mod judge;
 mod machine;
 #[cfg(test)]
 mod tests;
@@ -150,4 +151,5 @@ fn controls() {
 pub(super) fn run() {
     corpus();
     controls();
+    judge::run();
 }
