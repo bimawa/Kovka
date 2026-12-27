@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 mod model;
+mod peers;
 mod pipeline;
 mod search;
 
@@ -54,4 +55,5 @@ fn main() {
     show(0, &expiry);
 
     pipeline::run();
+    peers::run();
 }

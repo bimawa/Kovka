@@ -8,7 +8,7 @@ use kovka_relay_model::{admitted, anvil::check, smith};
 use kovka_relay_timer::Event::{self, Reset, Start, Tick};
 use kovka_relay_timer::RelayTimer;
 
-const ORIGINS: [u32; 2] = [0, 0xffff_fff0];
+pub(super) const ORIGINS: [u32; 2] = [0, 0xffff_fff0];
 const TRANSITIONS: usize = 15_006;
 
 fn draft_admissions(ignore: &Program) -> (usize, usize) {
@@ -35,7 +35,7 @@ fn bad_reset(ignore: &Program) -> Program {
     Program::from_rules(ignore.pulse(), &rules).expect("changing an action preserves the keys")
 }
 
-fn samples<'a>(
+pub(super) fn samples<'a>(
     pair: &'a [Program; 2],
     origin: u32,
     trace: &'a [(u32, Event)],
@@ -55,7 +55,7 @@ fn samples<'a>(
     })
 }
 
-fn shortest(pair: &[Program; 2]) -> Vec<(u32, Event)> {
+pub(super) fn shortest(pair: &[Program; 2]) -> Vec<(u32, Event)> {
     let (_, witness) =
         explore(|trace| samples(pair, 0, trace).any(|(_, _, [a, b])| a.is_on() != b.is_on()));
     witness.expect("expected a visible mismatch within bounds")

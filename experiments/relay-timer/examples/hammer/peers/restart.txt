@@ -1,0 +1,7 @@
+pulse 5000;
+on Active Reset => clear;
+on Active Start => save_now;
+on Active Tick => keep;
+on Idle Reset => clear;
+on Idle Start => save_now;
+on Idle Tick => clear;

@@ -4,7 +4,7 @@ Kovka is a systems programming experiment. Can an engineer and an agent edit the
 
 **Status:** this Rust workspace checks and generates code for one small relay timer. It is not a general compiler or verifier.
 
-**Human** (future editable text) and **Machine** (typed records) are peer inputs. Neither has to go through the other. Both must use the same [structural builder, `Program::from_rules`](crates/kovka-ir/src/lib.rs). It requires a nonzero pulse and exactly one rule for each of six mode/event pairs, then puts the rules in canonical order. The [working producer](experiments/relay-model/src/smith.rs) submits records directly. No grammar or wire format is fixed. Next: compare equivalent edits through both inputs.
+[Human](experiments/relay-timer/examples/hammer/peers/human.rs) reads [editable relay text](experiments/relay-timer/examples/hammer/peers/restart.txt). [Machine](experiments/relay-timer/examples/hammer/peers/machine.rs) accepts typed records without a text round trip. Both submit to [`Program::from_rules`](crates/kovka-ir/src/lib.rs), which requires a nonzero pulse and one rule for each of six mode/event pairs. The notation is experimental, not a language grammar or a wire format.
 
 ## Run the relay experiment
 
@@ -23,6 +23,12 @@ cargo +stable run --locked --example hammer
 - **Choice:** `Start 0, Start 1, Tick 5000` ends **OFF** for Ignore and **ON** for Restart. At 1 ms only the saved times differ. [CTR-001 draft revision 1](https://github.com/bimawa/Kovka-Research/blob/main/specs/CTR-001-relay-timer.md) (**D**) requires Ignore. [EXP-001 experimental revision 1](https://github.com/bimawa/Kovka-Research/blob/main/specs/EXP-001-relay-choice.md) (**W**) permits keeping or replacing the saved time on each still-active START. W does not change D. Only a human reviewer can approve a new revision.
 - **Defect:** change Ignore's `Active.Reset` from `Clear` to `Keep`. The table is structurally valid, but both contracts reject it. `Start 0, Reset 0` gives **OFF expected, ON actual**.
 
+## Compare the inputs
+
+The [P1 harness](experiments/relay-timer/examples/hammer/peers.rs) runs inside Hammer. It edits the two Restart fixtures in opposite orders, checks all 216 tables against Smith's expected IR, reverses the rows and resubmits. It compares both contract verdicts and replays the resulting pair from both clock origins. To repair Restart under D, change `on Active Start => save_now;` to `on Active Start => keep;` or set that record's action to `Keep`. Do not change the contract.
+
+Errors follow `ZeroPulse`, then duplicates in `KEYS` order, then missing keys in `KEYS` order. For a duplicate, Human identifies the second row by a half-open byte range. Machine returns both the record ID and its zero-based index in the submitted array; IDs may repeat. [Diagnostic cases](experiments/relay-timer/examples/hammer/peers/tests.rs) also cover missing rows and failed edits.
+
 ## What the checks establish
 
 - **Candidate set.** Smith enumerates `2³ × 3³ = 216` representative tables for a 5,000 ms pulse. Idle `Keep` behaves like `Clear`. Within this set, D admits only Ignore; W admits Ignore and Restart.
@@ -39,4 +45,4 @@ sh ./scripts/check.sh
 
 The [script](scripts/check.sh) checks formatting, runs strict Clippy, host tests and both examples, and cross-compiles the workspace's release libraries, including the generated relay, for RV32IMC. The examples simulate time on the host. No board runs or GPIO timing measurements are involved.
 
-[Development guide](AGENTS.md) · [Experiment results](https://github.com/bimawa/Kovka-Research/blob/main/research/009-semantic-pipeline.md) · [Research roadmap](https://github.com/bimawa/Kovka-Research/blob/main/docs/roadmap.md)
+[Development guide](AGENTS.md) · [P0 results](https://github.com/bimawa/Kovka-Research/blob/main/research/009-semantic-pipeline.md) · [P1 results](https://github.com/bimawa/Kovka-Research/blob/main/research/010-peer-inputs.md) · [Research roadmap](https://github.com/bimawa/Kovka-Research/blob/main/docs/roadmap.md)
