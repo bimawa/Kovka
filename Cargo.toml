@@ -1,0 +1,7 @@
+[workspace]
+members = ["experiments/relay-timer"]
+resolver = "2"
+
+[workspace.package]
+edition = "2021"
+repository = "https://github.com/bimawa/Kovka"
