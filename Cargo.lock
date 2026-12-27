@@ -3,5 +3,29 @@
 version = 4
 
 [[package]]
+name = "kovka-ir"
+version = "0.1.0"
+
+[[package]]
+name = "kovka-relay-generated"
+version = "0.1.0"
+dependencies = [
+ "kovka-ir",
+ "kovka-relay-model",
+]
+
+[[package]]
+name = "kovka-relay-model"
+version = "0.1.0"
+dependencies = [
+ "kovka-ir",
+]
+
+[[package]]
 name = "kovka-relay-timer"
 version = "0.1.0"
+dependencies = [
+ "kovka-ir",
+ "kovka-relay-generated",
+ "kovka-relay-model",
+]

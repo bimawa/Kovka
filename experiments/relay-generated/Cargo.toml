@@ -1,0 +1,11 @@
+[package]
+name = "kovka-relay-generated"
+description = "Generated state machines for the Kovka relay timer experiment"
+version = "0.1.0"
+edition.workspace = true
+repository.workspace = true
+publish = false
+
+[build-dependencies]
+kovka-ir = { path = "../../crates/kovka-ir" }
+kovka-relay-model = { path = "../relay-model" }

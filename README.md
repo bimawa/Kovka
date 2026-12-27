@@ -1,47 +1,42 @@
 # Kovka
 
-Kovka is an experiment in systems programming for engineers working with AI agents. The goal is to review a small, explicit behavior contract, let an agent implement it and check the implementation independently. Engineers should still be able to inspect and change low-level operations.
+Kovka is a systems programming experiment. Can an engineer and an agent edit the same behavior independently, then use a short example to decide whether it meets the contract?
 
-**Status** — early research. This workspace contains a runnable Rust reference model. The Kovka language, compiler and verifier are in design.
+**Status:** this Rust workspace checks and generates code for one small relay timer. It is not a general compiler or verifier.
 
-## Start with a counterexample
+**Human** (future editable text) and **Machine** (typed records) are peer inputs. Neither has to go through the other. Both must use the same [structural builder, `Program::from_rules`](crates/kovka-ir/src/lib.rs). It requires a nonzero pulse and exactly one rule for each of six mode/event pairs, then puts the rules in canonical order. The [working producer](experiments/relay-model/src/smith.rs) submits records directly. No grammar or wire format is fixed. Next: compare equivalent edits through both inputs.
 
-A relay should turn on for five seconds. Its 32-bit millisecond clock starts a pulse at `0xfffffff0`, just before rollover. The computed deadline is `0x00001378`. A comparison of the raw timestamps says the pulse has already ended one millisecond later.
+## Run the relay experiment
 
-The [reference model](experiments/relay-timer/src/lib.rs) compares elapsed time using wrapping subtraction. The [tests](experiments/relay-timer/tests/contract.rs) reproduce the failure, exercise the expiry boundary and check how repeated START events work.
-
-Run on a host with stable Rust and Cargo. The example uses simulated timestamps and drives no hardware.
+From the workspace root with stable Rust installed through rustup:
 
 ```sh
-cargo test --workspace --locked
-cargo run --example trace --locked
+cargo +stable test --workspace --locked
+cargo +stable run --locked --example trace
+cargo +stable run --locked --example hammer
 ```
 
-| Elapsed | Clock | Event | Logical output |
-| ---: | --- | --- | --- |
-| 0 ms | `0xfffffff0` | Start | ON |
-| 1 ms | `0xfffffff1` | Tick | ON |
-| 4,000 ms | `0x00000f90` | Start | ON |
-| 4,999 ms | `0x00001377` | Tick | ON |
-| 5,000 ms | `0x00001378` | Tick | OFF |
+[Trace](experiments/relay-timer/examples/trace.rs) starts a five-second pulse at `0xfffffff0` on a wrapping 32-bit millisecond clock. The [reference model](experiments/relay-timer/src/lib.rs) compares elapsed time, not raw timestamps. It expires the pulse first, applies the event, then samples the command. A START exactly at expiry begins a new pulse with no OFF sample.
 
-The choice to ignore a repeated START during a pulse is a **draft policy**. [CTR-001](https://github.com/bimawa/Kovka-Research/blob/main/specs/CTR-001-relay-timer.md) explains the alternative and the clock assumptions.
+[Hammer](experiments/relay-timer/examples/hammer/pipeline.rs) shows the difference between an open question and a defect. Times below are elapsed milliseconds from boot, initially idle.
 
-## Check the RISC-V build
+- **Choice:** `Start 0, Start 1, Tick 5000` ends **OFF** for Ignore and **ON** for Restart. At 1 ms only the saved times differ. [CTR-001 draft revision 1](https://github.com/bimawa/Kovka-Research/blob/main/specs/CTR-001-relay-timer.md) (**D**) requires Ignore. [EXP-001 experimental revision 1](https://github.com/bimawa/Kovka-Research/blob/main/specs/EXP-001-relay-choice.md) (**W**) permits keeping or replacing the saved time on each still-active START. W does not change D. Only a human reviewer can approve a new revision.
+- **Defect:** change Ignore's `Active.Reset` from `Clear` to `Keep`. The table is structurally valid, but both contracts reject it. `Start 0, Reset 0` gives **OFF expected, ON actual**.
 
-Install the host tools and bare-metal target with rustup. The script runs formatting, lints, tests, a release build and the trace.
+## What the checks establish
+
+- **Candidate set.** Smith enumerates `2³ × 3³ = 216` representative tables for a 5,000 ms pulse. Idle `Keep` behaves like `Clear`. Within this set, D admits only Ignore; W admits Ignore and Restart.
+- **Finite model.** [Anvil](experiments/relay-model/src/anvil.rs) checks duration and successor ages independently of the interpreter. Each admission covers all **15,006 abstract transitions**: idle or ages 0 through 5,000 ms (capped at expiry), times three events.
+- **Generated code.** [Forge](experiments/relay-generated/forge.rs) lowers the two W-admitted programs at [build time](experiments/relay-generated/build.rs) to standalone `no_std` Rust in `OUT_DIR/relay.rs`. Neither compilation nor execution needs an LLM or [KnowledgeQuery](https://github.com/bimawa/KnowledgeQuery).
+- **Bounded host tests.** Hammer compares both compiled functions' outputs and saved times with the interpreter, plus Ignore's output with the reference. They agree on **1,029 traces per clock origin** (`0` and `0xfffffff0`). The [search](experiments/relay-timer/examples/hammer/search.rs) tries one to three events, shortest first, starting at elapsed zero. Later gaps are 0, 1, 4,000, 4,999, 5,000 or 5,001 ms; event order is Tick, Start, Reset. Neither this agreement nor the finite check proves the generated code correct.
+
+## Check the bare-metal build
 
 ```sh
 rustup toolchain install stable --profile minimal --component rustfmt,clippy --target riscv32imc-unknown-none-elf
 sh ./scripts/check.sh
 ```
 
-The release artifact is a `no_std` library for the ESP32-C3 instruction set. Running the example on a host does not establish GPIO timing, board behavior or formal correctness.
+The [script](scripts/check.sh) checks formatting, runs strict Clippy, host tests and both examples, and cross-compiles the workspace's release libraries, including the generated relay, for RV32IMC. The examples simulate time on the host. No board runs or GPIO timing measurements are involved.
 
-## Work across repositories
-
-- [Kovka Research](https://github.com/bimawa/Kovka-Research) holds the design notes, draft specifications and research log.
-- [KnowledgeQuery](https://github.com/bimawa/KnowledgeQuery) manages requirements and links to source code. The reference model builds independently.
-- [Development guide](AGENTS.md) lists checks and the boundary between the draft contract and its implementation.
-
-The next experiment is to find a trace on which two plausible interpretations of one requirement give different outputs.
+[Development guide](AGENTS.md) · [Experiment results](https://github.com/bimawa/Kovka-Research/blob/main/research/009-semantic-pipeline.md) · [Research roadmap](https://github.com/bimawa/Kovka-Research/blob/main/docs/roadmap.md)

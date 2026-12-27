@@ -1,0 +1,10 @@
+[package]
+name = "kovka-relay-model"
+description = "Candidate generation and finite transition checks for the Kovka relay timer experiment"
+version = "0.1.0"
+edition.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+kovka-ir = { path = "../../crates/kovka-ir" }

@@ -1,5 +1,10 @@
 [workspace]
-members = ["experiments/relay-timer"]
+members = [
+    "crates/kovka-ir",
+    "experiments/relay-generated",
+    "experiments/relay-model",
+    "experiments/relay-timer",
+]
 resolver = "2"
 
 [workspace.package]

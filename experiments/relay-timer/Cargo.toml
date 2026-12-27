@@ -5,3 +5,12 @@ version = "0.1.0"
 edition.workspace = true
 repository.workspace = true
 publish = false
+
+[dev-dependencies]
+kovka-ir = { path = "../../crates/kovka-ir" }
+kovka-relay-generated = { path = "../relay-generated" }
+kovka-relay-model = { path = "../relay-model" }
+
+[[example]]
+name = "hammer"
+test = true
