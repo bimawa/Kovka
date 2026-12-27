@@ -45,11 +45,12 @@ fn idle_keep_is_outside_the_study_even_when_anvil_accepts_it() {
 
 #[test]
 fn repairs_cannot_switch_routes_or_change_pulse_row_order_or_record_ids() {
-    for (route, other) in [(Human, Machine), (Machine, Human)] {
+    for (route, other) in [(Human, Machine), (Machine, Human), (Route::Rust, Machine)] {
         let a = Assignment::new(Task::RepairStart, route);
         let reject = |candidate| assert_eq!(feedback(&a, Ready(candidate)), Some(Feedback::Scope));
         reject(Assignment::new(Task::RepairStart, other).ignore());
         match a.ignore() {
+            Candidate::Rust(_) => reject(Assignment::new(Task::RepairStart, Human).ignore()),
             Candidate::Human(text) => {
                 reject(Candidate::Human(text.replace("5000", "5001")));
                 let mut rows: Vec<_> = text.split_inclusive('\n').collect();

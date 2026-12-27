@@ -1,5 +1,5 @@
 mod human;
-mod judge;
+pub(super) mod judge;
 mod machine;
 #[cfg(test)]
 mod tests;

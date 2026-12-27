@@ -82,6 +82,9 @@ impl Step {
                     (Candidate::Machine(_, rows), _) => {
                         rows.remove(4);
                     }
+                    (Candidate::Rust(_), _) => {
+                        unreachable!("the paired scripts use only Human and Machine")
+                    }
                 }
                 Answer::Ready(input)
             }

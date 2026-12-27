@@ -3,11 +3,12 @@ mod held_out;
 mod scripts;
 #[cfg(test)]
 mod tests;
+pub(crate) mod trial;
 
 use super::{human, machine, restart_records, PULSE, RESTART};
 use crate::model::{next_deadline, Policy};
 use binding::Binding;
-use kovka_ir::{Action, Event, IrError, Mode, Program, Rule, Span, Stamp, State};
+use kovka_ir::{Action, Event, IrError, Mode, Program, Rule, Span, Stamp, State, KEYS};
 use kovka_relay_model::anvil::{check, Contract};
 use kovka_relay_timer::Event as TimerEvent;
 
@@ -32,12 +33,14 @@ impl Task {
 enum Route {
     Human,
     Machine,
+    Rust,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 enum Candidate {
     Human(String),
     Machine(Span, Vec<machine::Record>),
+    Rust([Action; 6]),
 }
 
 impl Candidate {
@@ -49,6 +52,17 @@ impl Candidate {
             }),
             Self::Machine(pulse, records) => {
                 machine::submit(*pulse, records).map_err(|(reason, _)| Feedback::Structural(reason))
+            }
+            Self::Rust(slots) => {
+                let rules: [Rule; 6] = std::array::from_fn(|i| {
+                    let (mode, event) = KEYS[i];
+                    Rule {
+                        mode,
+                        event,
+                        action: slots[i],
+                    }
+                });
+                Program::from_rules(PULSE, &rules).map_err(Feedback::Structural)
             }
         }
     }
@@ -67,6 +81,13 @@ impl Candidate {
             Self::Machine(pulse, records) => {
                 machine::set_action(*pulse, records, mode, event, action)
                     .expect("edits start from validated Machine fixtures")
+            }
+            Self::Rust(slots) => {
+                let index = KEYS
+                    .iter()
+                    .position(|&key| key == (mode, event))
+                    .expect("complete relay keys");
+                slots[index] = action;
             }
         }
     }
@@ -93,6 +114,10 @@ impl Assignment {
         let mut base = match route {
             Route::Human => Candidate::Human(RESTART.to_owned()),
             Route::Machine => Candidate::Machine(PULSE, restart_records().to_vec()),
+            Route::Rust => {
+                use Action::{Clear, Keep, SaveNow};
+                Candidate::Rust([Clear, SaveNow, Clear, Keep, SaveNow, Clear])
+            }
         };
         if task != Task::RepairStart {
             let action = if task == Task::Clarify {

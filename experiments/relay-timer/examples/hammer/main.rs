@@ -29,6 +29,13 @@ fn show(origin: u32, trace: &[(u32, Event)]) {
 }
 
 fn main() {
+    if std::env::args_os().skip(1).eq(["--trial"]) {
+        if peers::judge::trial::run(std::io::stdin().lock(), std::io::stdout().lock()).is_err() {
+            std::process::exit(1);
+        }
+        return;
+    }
+
     println!("CTR-001 draft revision 1: Ignore vs Restart (counterproposal)");
     println!("Compare logical outputs after checking expiry and then applying the event.");
     println!("Search: 1 to {MAX_LEN} events, shortest first; first event at elapsed 0 ms.");

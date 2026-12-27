@@ -87,6 +87,8 @@ const INPUTS: &[&[u8]] = &[
     include_bytes!("scripts.rs"),
     include_bytes!("held_out.rs"),
     include_bytes!("binding.rs"),
+    include_bytes!("trial.rs"),
+    include_bytes!("trial/private.rs"),
 ];
 
 fn fingerprint(inputs: &[&[u8]]) -> Hash {
@@ -99,12 +101,25 @@ fn fingerprint(inputs: &[&[u8]]) -> Hash {
 
 static CHECKER: LazyLock<Hash> = LazyLock::new(|| fingerprint(INPUTS));
 
+fn action_code(action: Action) -> u8 {
+    match action {
+        Action::Clear => b'C',
+        Action::Keep => b'K',
+        Action::SaveNow => b'S',
+    }
+}
+
 fn base_digest(candidate: &Candidate) -> Hash {
     let mut hash = Sha256::new();
     match candidate {
         Candidate::Human(text) => {
             hash.update(b"H");
             hash.update(text.as_bytes());
+        }
+        Candidate::Rust(slots) => {
+            hash.update(b"R");
+            hash.update(super::PULSE.0.to_le_bytes());
+            hash.update(slots.map(action_code));
         }
         Candidate::Machine(pulse, records) => {
             hash.update(b"M");
@@ -121,11 +136,7 @@ fn base_digest(candidate: &Candidate) -> Hash {
                         Event::Start => b'S',
                         Event::Reset => b'R',
                     },
-                    match record.rule.action {
-                        Action::Clear => b'C',
-                        Action::Keep => b'K',
-                        Action::SaveNow => b'S',
-                    },
+                    action_code(record.rule.action),
                 ]);
             }
         }
