@@ -37,6 +37,30 @@ Only action replacements are in scope. In particular, idle `Keep` is outside the
 
 The host example carries [byte-pinned copies](experiments/relay-timer/examples/hammer/peers/judge/contracts) of both research contracts. Do not update a snapshot to make a repair pass. SHA-256 is a development dependency only; cache the locked crates before running without network access. No sibling checkout, credentials, model or board is needed.
 
+## Score decoded attempts with `--trial` (v1)
+
+Hammer is a [trusted local scorer](experiments/relay-timer/examples/hammer/peers/judge/trial.rs), not a model runner. The caller decodes responses and manages retries. Send one whitespace-separated ASCII request per stdin line:
+
+```text
+ROUTE TASK READY TABLE
+ROUTE TASK ASK TABLE TABLE t:E:xy [t:E:xy ...]
+```
+
+- `ROUTE`: `rust`, `human` or `machine`. `TASK`: `start` or `reset` (D repair), `clean` (D unchanged) or `weak` (W clarification).
+- `TABLE`: six uppercase actions in `KEYS` order: Idle then Active, each Tick, Start, Reset. `C` clears, `K` keeps (Active only), `S` saves now.
+- `t`: nondecreasing decimal elapsed milliseconds, `0` to `4294967295`. `E`: `T`, `S` or `R`. `xy`: sampled bits (`1` means ON) for the two tables in order.
+
+```sh
+cargo +stable run --release --locked --example hammer -- --trial <<'EOF'
+rust start READY CSCKSC
+human weak ASK CSCKKC CSCKSC 0:S:11 1:S:11 5000:T:01
+EOF
+```
+
+Hammer flushes one verdict per row: `BEHAVIOR` then `PASS` here. Restart violates D but supplies a valid alternative under W. Other verdicts are `SYNTAX`, `SCOPE`, `STRUCTURE`, `GUESS`, `WITNESS`, `STALE` and `PRIVATE`.
+
+The Rust baseline selects only `None`, `live` or `Some(now)` in six precompiled `match (live, event)` arms after expiry. Hammer never compiles submitted text. `PASS` requires public review and both the original and [additional trial checks](experiments/relay-timer/examples/hammer/peers/judge/trial/private.rs) against unwrapped time, including rollover. Rust's saved state must also match the IR. `PRIVATE` means public review passed but a private check failed. Keep private results out of repair feedback.
+
 ## What the checks establish
 
 - **Candidate set.** Smith enumerates `2³ × 3³ = 216` representative tables for a 5,000 ms pulse. Idle `Keep` behaves like `Clear`. Within this set, D admits only Ignore; W admits Ignore and Restart.
